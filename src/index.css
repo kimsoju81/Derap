@@ -1,0 +1,625 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  html,
+  body,
+  #root {
+    overscroll-behavior-y: none !important;
+    overscroll-behavior-x: none !important;
+    overscroll-behavior: none !important;
+  }
+
+  :root {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-arial,
+.font-arial * {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/* Custom Leaflet container & popup adjustments */
+.leaflet-container {
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #e2e8f0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.2);
+  padding: 2px;
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+  line-height: 1.4;
+}
+
+.custom-div-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* ==========================================================================
+ * MOD SIANG PINTAR (SMART DAY THEME)
+ * Hitam/Gelap -> Putih Bersih | Putih -> Hitam | Pengecualian Warna Biru Kekal
+ * Aktif apabila Mod Siang dipilih secara manual atau Automatik (7:00 pg - 7:00 mlm)
+ * ========================================================================== */
+
+/* 1. Permukaan utama gelap (bottom sheet, kad navigasi, pil terapung) -> Putih bersih */
+[data-derap-theme="day"] .derap-theme-surface:is(
+    [class*="bg-[#030508]"],
+    [class*="bg-[#080a0d]"],
+    [class*="bg-[#0d141f]"],
+    [class*="bg-[#0d1522]"],
+    [class*="bg-[#0f1722]"],
+    [class*="bg-[#10141c]"],
+    [class*="bg-[#101722]"],
+    [class*="bg-[#111a27]"],
+    [class*="bg-[#121b29]"],
+    [class*="bg-slate-900"],
+    [class*="bg-slate-950"]
+  ),
+[data-derap-theme="day"] .derap-theme-surface :is(
+    [class*="bg-[#030508]"],
+    [class*="bg-[#080a0d]"],
+    [class*="bg-[#0d141f]"],
+    [class*="bg-[#0d1522]"],
+    [class*="bg-[#0f1722]"],
+    [class*="bg-[#10141c]"],
+    [class*="bg-[#101722]"],
+    [class*="bg-[#111a27]"],
+    [class*="bg-[#121b29]"],
+    [class*="bg-slate-900"],
+    [class*="bg-slate-950"]
+  ):not(.derap-theme-preserve):not(.derap-invert-white-to-black):not([class*="bg-[#00a6fb]"]):not([class*="bg-[#0ea5e9]"]):not([class*="bg-[#0ea5f5]"]):not([class*="bg-[#10a5f5]"]):not([class*="bg-[#1fa2ff]"]):not([class*="bg-[#0284c7]"]):not([class*="bg-[#f45252]"]):not([class*="bg-red-"]):not([class*="bg-emerald-"]):not([class*="bg-amber-"]):not([class*="bg-blue-"]):not([class*="bg-sky-"]) {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* 2. Kad dalaman gelap, bar carian, butang mod & tile POI -> Kelabu cerah lembut (#f1f5f9) */
+[data-derap-theme="day"] .derap-theme-surface :is(
+    [class*="bg-[#141f30]"],
+    [class*="bg-[#141f32]"],
+    [class*="bg-[#142033]"],
+    [class*="bg-[#151e2c]"],
+    [class*="bg-[#152031]"],
+    [class*="bg-[#16202e]"],
+    [class*="bg-[#162030]"],
+    [class*="bg-[#17202e]"],
+    [class*="bg-[#172538]"],
+    [class*="bg-[#182232]"],
+    [class*="bg-[#182436]"],
+    [class*="bg-[#1a2536]"],
+    [class*="bg-[#1a2638]"],
+    [class*="bg-[#1a2940]"],
+    [class*="bg-[#1c293d]"],
+    [class*="bg-[#1d283a]"],
+    [class*="bg-[#1d2a3d]"],
+    [class*="bg-[#1e2a3b]"],
+    [class*="bg-[#1e2c3f]"],
+    [class*="bg-[#1e2c40]"],
+    [class*="bg-[#1e314b]"],
+    [class*="bg-[#1f2c40]"],
+    [class*="bg-[#22252b]"],
+    [class*="bg-[#223044]"],
+    [class*="bg-[#22324a]"],
+    [class*="bg-[#243248]"],
+    [class*="bg-[#26364e]"],
+    [class*="bg-[#273852]"],
+    [class*="bg-[#283346]"],
+    [class*="bg-[#2b3344]"],
+    [class*="bg-[#2c3038]"],
+    [class*="bg-[#2c3444]"],
+    [class*="bg-[#374155]"],
+    [class*="bg-[#3d4756]"],
+    [class*="bg-[#4b5668]"],
+    [class*="bg-slate-800"],
+    [class*="bg-slate-700"]
+  ):not(.derap-theme-preserve):not(.derap-invert-white-to-black):not(.derap-reset-route-x-btn):not([class*="bg-[#00a6fb]"]):not([class*="bg-[#0ea5e9]"]):not([class*="bg-[#0ea5f5]"]):not([class*="bg-[#10a5f5]"]):not([class*="bg-[#1fa2ff]"]):not([class*="bg-[#0284c7]"]):not([class*="bg-[#f45252]"]) {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Butang bulat terapung atas peta & kapsul zum dalam LocationButton -> Putih penuh */
+[data-derap-theme="day"] .derap-theme-surface.derap-map-controls button:not([class*="bg-[#00a6fb]"]),
+[data-derap-theme="day"] .derap-theme-surface.derap-map-controls > div {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14) !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface.derap-map-controls button:hover:not([class*="bg-[#00a6fb]"]) {
+  background-color: #f1f5f9 !important;
+}
+
+/* 3. Kad aktif bertona biru gelap (#0a2135 / #1a324d) -> Biru cair lembut (warna biru kekal!) */
+[data-derap-theme="day"] .derap-theme-surface :is(
+    [class*="bg-[#0a2135]"],
+    [class*="bg-[#0a253d]"],
+    [class*="bg-[#1a324d]"],
+    [class*="bg-[#224264]"]
+  ):not(.derap-theme-preserve) {
+  background-color: #e8f6ff !important;
+}
+
+/* Drag handle & latar bar separa telus */
+[data-derap-theme="day"] .derap-theme-surface :is(.bg-slate-600, .bg-neutral-600) {
+  background-color: #cbd5e1 !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface :is(
+    [class*="bg-white/5"],
+    [class*="bg-white/8"],
+    [class*="bg-white/10"],
+    [class*="bg-white/15"],
+    [class*="bg-white/20"]
+  ):not(.derap-theme-preserve) {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+}
+
+/* 4. Sempadan & pemisah gelap -> Sempadan cerah kemas */
+[data-derap-theme="day"] .derap-theme-surface:is(
+    [class*="border-white/"],
+    [class*="border-[#242832]"],
+    [class*="border-[#2b384d]"],
+    [class*="border-slate-700"],
+    [class*="border-slate-800"]
+  ),
+[data-derap-theme="day"] .derap-theme-surface :is(
+    [class*="border-white/"],
+    [class*="border-[#242832]"],
+    [class*="border-[#2b384d]"],
+    [class*="border-slate-700"],
+    [class*="border-slate-800"]
+  ):not(.derap-theme-preserve):not(.derap-invert-white-to-black):not(.derap-reset-route-x-btn) {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface :is([class*="divide-white/"]) > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+/* 5. Teks Putih -> Hitam/Gelap (kecuali di dalam butang biru/merah/hijau/oren & butang yang diterbalikkan ke hitam) */
+[data-derap-theme="day"] .derap-theme-surface .text-white:not(.derap-keep-white-text) {
+  color: #0f172a !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface :is(.text-slate-100, .text-slate-200, .text-neutral-200) {
+  color: #1e293b !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface :is(.text-slate-300, .text-neutral-300) {
+  color: #334155 !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface :is(.text-slate-400, .text-neutral-400) {
+  color: #475569 !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface input::placeholder {
+  color: #64748b !important;
+}
+
+/* Pastikan teks biru cerah (#67c7ff) kekal biru terang & jelas di atas putih */
+[data-derap-theme="day"] .derap-theme-surface [class*="text-[#67c7ff]"] {
+  color: #0284c7 !important;
+}
+
+/* Pastikan ikon matahari kuning emas jelas di atas butang putih */
+[data-derap-theme="day"] .derap-theme-surface .text-amber-400 {
+  color: #d97706 !important;
+}
+
+/* 6. BUTANG PUTIH -> HITAM (Putih menjadi Hitam; Teks Hitam -> Putih; Warna Biru KEKAL!) */
+[data-derap-theme="day"] .derap-theme-surface .derap-invert-white-to-black {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #1e293b !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface .derap-invert-white-to-black:hover {
+  background-color: #1e293b !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface .derap-invert-white-to-black:is([class*="border-[#38bdf8]"]) {
+  border-color: #38bdf8 !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface .derap-invert-white-to-black :is(.text-neutral-900, .text-slate-900, .text-slate-950) {
+  color: #ffffff !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface .derap-invert-white-to-black [class*="text-[#0077b6]"],
+[data-derap-theme="day"] .derap-theme-surface .derap-invert-white-to-black [class*="text-[#0ea5e9]"],
+[data-derap-theme="day"] .derap-theme-surface .derap-invert-white-to-black [class*="text-[#00a6fb]"] {
+  color: #38bdf8 !important;
+}
+
+/* 7. KEKALKAN TEKS PUTIH di atas semua butang berwarna padu (Biru, Merah, Hijau) */
+[data-derap-theme="day"] .derap-theme-surface :is(
+    [class*="bg-[#00a6fb]"],
+    [class*="bg-[#0ea5e9]"],
+    [class*="bg-[#0ea5f5]"],
+    [class*="bg-[#10a5f5]"],
+    [class*="bg-[#1fa2ff]"],
+    [class*="bg-[#0284c7]"],
+    [class*="bg-[#f45252]"],
+    [class*="bg-[#ef4444]"],
+    [class*="bg-red-600"],
+    [class*="bg-red-500"],
+    [class*="bg-emerald-600"],
+    [class*="bg-blue-600"],
+    [class*="bg-sky-500"]
+  ):not([class*="bg-[#00a6fb]/"]):not([class*="bg-[#0ea5f5]/"]),
+[data-derap-theme="day"] .derap-theme-surface :is(
+    [class*="bg-[#00a6fb]"],
+    [class*="bg-[#0ea5e9]"],
+    [class*="bg-[#0ea5f5]"],
+    [class*="bg-[#10a5f5]"],
+    [class*="bg-[#1fa2ff]"],
+    [class*="bg-[#0284c7]"],
+    [class*="bg-[#f45252]"],
+    [class*="bg-[#ef4444]"],
+    [class*="bg-red-600"],
+    [class*="bg-red-500"],
+    [class*="bg-emerald-600"],
+    [class*="bg-blue-600"],
+    [class*="bg-sky-500"]
+  ):not([class*="bg-[#00a6fb]/"]):not([class*="bg-[#0ea5f5]/"]) * {
+  color: #ffffff !important;
+}
+
+/* 8. Pemeliharaan mutlak elemen berkecuali (logo, popup putih, dial speedometer) */
+[data-derap-theme="day"] .derap-theme-surface .derap-theme-preserve {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Butang X ("Set Semula Jalan") di sebelah bar carian "Ke mana?" -> Biru dengan ikon X putih dalam Mod Siang */
+[data-derap-theme="day"] .derap-theme-surface .derap-reset-route-x-btn {
+  background-color: #00a6fb !important;
+  border-color: #00a6fb !important;
+  color: #ffffff !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface .derap-reset-route-x-btn:hover {
+  background-color: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+[data-derap-theme="day"] .derap-theme-surface .derap-reset-route-x-btn svg {
+  color: #ffffff !important;
+}
+
+/* Dial Speedometer pintar dalam Mod Siang (kecuali bila had laju merah) */
+[data-derap-theme="day"] .derap-speedometer-dial-normal {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+  border-color: #0f172a !important;
+  color: #0f172a !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22) !important;
+}
+
+[data-derap-theme="day"] .derap-speedometer-dial-normal span {
+  color: #0f172a !important;
+}
+
+/* ==========================================================================
+ * MODUL TETAPAN DERAP — TEMA PUTIH, TEKS HITAM & BIRU SAHAJA
+ * Warna selain putih, hitam (teks) dan biru dimansuhkan secara pintar
+ * untuk memastikan kontras dan kebolehbacaan tinggi di setiap menu & tab.
+ * ========================================================================== */
+
+.derap-settings-modal {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+/* 1. Mansuhkan semua warna latar & gradien bukan biru pada bekas/kad (div, section, header, nav, article, span) -> Putih bersih */
+.derap-settings-modal :is(div, section, article, header, footer, nav, ul, li, form, aside, label, p, span):not(.derap-settings-artwork):not(.derap-settings-artwork *):is(
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-teal-"],
+    [class*="bg-amber-"],
+    [class*="bg-yellow-"],
+    [class*="bg-orange-"],
+    [class*="bg-red-"],
+    [class*="bg-rose-"],
+    [class*="bg-pink-"],
+    [class*="bg-purple-"],
+    [class*="bg-violet-"],
+    [class*="bg-indigo-"],
+    [class*="bg-fuchsia-"],
+    [class*="bg-lime-"],
+    [class*="bg-slate-"],
+    [class*="bg-gray-"],
+    [class*="bg-zinc-"],
+    [class*="bg-neutral-"],
+    [class*="bg-[#14253d]"],
+    [class*="bg-[#0f172a]"],
+    [class*="bg-[#1e3557]"],
+    [class*="bg-gradient-to-"]
+  ):not([class*="bg-[#00a6fb]"]):not([class*="bg-blue-"]):not([class*="bg-sky-"]):not([class*="bg-[#e9f5fe]"]) {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #000000 !important;
+}
+
+/* Kecualikan gradien yang sememangnya biru lembut (kekal putih-biru lembut dengan teks hitam) */
+.derap-settings-modal :is(div, section, article):not(.derap-settings-artwork):is(
+    [class*="from-sky-"],
+    [class*="from-blue-"]
+  ):not([class*="from-amber-"]):not([class*="from-emerald-"]):not([class*="from-slate-"]) {
+  background-color: #f0f9ff !important;
+  background-image: none !important;
+  color: #000000 !important;
+}
+
+/* 2. Bar kemajuan & penunjuk bar warna bukan biru -> Biru padu (#00a6fb) */
+.derap-settings-modal div[style*="width:"]:is(
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-amber-"],
+    [class*="bg-yellow-"],
+    [class*="bg-red-"],
+    [class*="bg-slate-"]
+  ) {
+  background-color: #00a6fb !important;
+}
+
+/* 3. Butang & Tab Aktif yang dahulunya gelap atau berwarna bukan biru -> Biru padu (#00a6fb) dengan teks putih */
+.derap-settings-modal :is(button, a):is(
+    [class*="bg-[#14253d]"],
+    [class*="bg-slate-900"],
+    [class*="bg-slate-950"],
+    [class*="bg-slate-800"],
+    [class*="bg-emerald-500"],
+    [class*="bg-emerald-600"],
+    [class*="bg-emerald-700"],
+    [class*="bg-green-600"],
+    [class*="bg-amber-400"],
+    [class*="bg-amber-500"],
+    [class*="bg-amber-600"],
+    [class*="bg-orange-500"],
+    [class*="bg-red-500"],
+    [class*="bg-red-600"],
+    [class*="bg-rose-600"],
+    [class*="bg-indigo-600"],
+    [class*="bg-purple-600"]
+  ) {
+  background-color: #00a6fb !important;
+  background-image: none !important;
+  border-color: #00a6fb !important;
+  color: #ffffff !important;
+}
+
+.derap-settings-modal :is(button, a):is(
+    [class*="bg-[#14253d]"],
+    [class*="bg-slate-900"],
+    [class*="bg-slate-950"],
+    [class*="bg-slate-800"],
+    [class*="bg-emerald-500"],
+    [class*="bg-emerald-600"],
+    [class*="bg-emerald-700"],
+    [class*="bg-green-600"],
+    [class*="bg-amber-400"],
+    [class*="bg-amber-500"],
+    [class*="bg-amber-600"],
+    [class*="bg-orange-500"],
+    [class*="bg-red-500"],
+    [class*="bg-red-600"],
+    [class*="bg-rose-600"],
+    [class*="bg-indigo-600"],
+    [class*="bg-purple-600"]
+  ):hover {
+  background-color: #0284c7 !important;
+}
+
+/* Butang ringan bukan biru (slate-50/100/200, emerald-50/100, amber-50/100, red-50/100) -> Putih bersih dengan teks hitam & sempadan kemas */
+.derap-settings-modal :is(button, a):is(
+    [class*="bg-slate-50"],
+    [class*="bg-slate-100"],
+    [class*="bg-slate-200"],
+    [class*="bg-emerald-50"],
+    [class*="bg-emerald-100"],
+    [class*="bg-amber-50"],
+    [class*="bg-amber-100"],
+    [class*="bg-red-50"],
+    [class*="bg-red-100"],
+    [class*="bg-indigo-100"]
+  ):not([class*="bg-[#00a6fb]"]):not([class*="bg-blue-"]):not([class*="bg-sky-"]):not(.derap-minimal-pill-off) {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: rgba(0, 0, 0, 0.16) !important;
+  color: #000000 !important;
+}
+
+/* Pil MATI minimalist dalam Tetapan Peta (kelabu lembut dengan teks hitam pekat seperti reka bentuk rujukan) */
+.derap-settings-modal button.derap-minimal-pill-off {
+  background-color: #d6dadf !important;
+  border-color: transparent !important;
+  color: #000000 !important;
+}
+
+/* 4. Semua sempadan bukan biru -> Sempadan hitam lembut yang kemas */
+.derap-settings-modal *:not(.derap-settings-artwork):not(.derap-settings-artwork *):is(
+    [class*="border-emerald-"],
+    [class*="border-green-"],
+    [class*="border-teal-"],
+    [class*="border-amber-"],
+    [class*="border-yellow-"],
+    [class*="border-orange-"],
+    [class*="border-red-"],
+    [class*="border-rose-"],
+    [class*="border-purple-"],
+    [class*="border-indigo-"],
+    [class*="border-slate-"],
+    [class*="border-gray-"],
+    [class*="border-white/"]
+  ):not([class*="border-[#00a6fb]"]):not([class*="border-blue-"]):not([class*="border-sky-"]) {
+  border-color: rgba(0, 0, 0, 0.14) !important;
+}
+
+/* 5. Semua teks & ikon bukan biru -> Hitam pekat (#000000) yang sangat mudah dibaca di atas putih */
+.derap-settings-modal *:not(.derap-settings-artwork):not(.derap-settings-artwork *):is(
+    [class*="text-emerald-"],
+    [class*="text-green-"],
+    [class*="text-teal-"],
+    [class*="text-amber-"],
+    [class*="text-yellow-"],
+    [class*="text-orange-"],
+    [class*="text-red-"],
+    [class*="text-rose-"],
+    [class*="text-pink-"],
+    [class*="text-purple-"],
+    [class*="text-violet-"],
+    [class*="text-indigo-"],
+    [class*="text-slate-"],
+    [class*="text-gray-"],
+    [class*="text-zinc-"],
+    [class*="text-neutral-"],
+    .text-white
+  ) {
+  color: #000000 !important;
+}
+
+/* Teks sekunder / keterangan dikekalkan hitam lembut (#262626) agar hierarki jelas namun kekal mudah dibaca */
+.derap-settings-modal *:not(.derap-settings-artwork):not(.derap-settings-artwork *):is(
+    .text-slate-500,
+    .text-slate-400,
+    .text-gray-500
+  ) {
+  color: #262626 !important;
+}
+
+/* Input & select dalam Tetapan Derap: putih bersih, teks hitam, placeholder hitam lembut */
+.derap-settings-modal :is(input, select, textarea) {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: rgba(0, 0, 0, 0.2) !important;
+}
+
+.derap-settings-modal :is(input, textarea)::placeholder {
+  color: #525252 !important;
+}
+
+/* 6. Pastikan warna teks biru (sky/blue/#00a6fb/#0077b6) kekal biru terang & jelas di atas latar putih */
+.derap-settings-modal *:not(.derap-settings-artwork):not(.derap-settings-artwork *):is(
+    [class*="text-[#00a6fb]"],
+    [class*="text-[#0077b6]"],
+    [class*="text-sky-600"],
+    [class*="text-sky-700"],
+    [class*="text-sky-800"],
+    [class*="text-blue-600"],
+    [class*="text-blue-700"],
+    [class*="text-blue-800"]
+  ) {
+  color: #0284c7 !important;
+}
+
+/* 7. KEKALKAN WARNA BIRU & pastikan teks/ikon di atas butang/lencana BIRU PADU sentiasa PUTIH tulen */
+.derap-settings-modal :is(
+    [class*="bg-[#00a6fb]"],
+    [class*="bg-blue-600"],
+    [class*="bg-blue-500"],
+    [class*="bg-sky-500"],
+    [class*="bg-sky-600"],
+    [class*="bg-[#14253d]"],
+    [class*="bg-slate-900"],
+    [class*="bg-slate-950"],
+    [class*="bg-slate-800"],
+    [class*="bg-emerald-500"],
+    [class*="bg-emerald-600"],
+    [class*="bg-emerald-700"],
+    [class*="bg-amber-400"],
+    [class*="bg-amber-500"],
+    [class*="bg-red-500"],
+    [class*="bg-red-600"]
+  ):not(div):not(section):not(article):not(header):not(nav),
+.derap-settings-modal :is(
+    button,
+    a,
+    span
+  ):is(
+    [class*="bg-[#00a6fb]"],
+    [class*="bg-blue-600"],
+    [class*="bg-blue-500"],
+    [class*="bg-sky-500"],
+    [class*="bg-sky-600"],
+    [class*="bg-[#14253d]"],
+    [class*="bg-emerald-500"],
+    [class*="bg-emerald-600"],
+    [class*="bg-emerald-700"],
+    [class*="bg-amber-400"],
+    [class*="bg-amber-500"],
+    [class*="bg-red-500"],
+    [class*="bg-red-600"]
+  ):not([class*="bg-[#00a6fb]/"]):not([class*="bg-blue-600/"]):not([class*="bg-sky-500/"]),
+.derap-settings-modal :is(
+    button,
+    a,
+    span
+  ):is(
+    [class*="bg-[#00a6fb]"],
+    [class*="bg-blue-600"],
+    [class*="bg-blue-500"],
+    [class*="bg-sky-500"],
+    [class*="bg-sky-600"],
+    [class*="bg-[#14253d]"],
+    [class*="bg-emerald-500"],
+    [class*="bg-emerald-600"],
+    [class*="bg-emerald-700"],
+    [class*="bg-amber-400"],
+    [class*="bg-amber-500"],
+    [class*="bg-red-500"],
+    [class*="bg-red-600"]
+  ):not([class*="bg-[#00a6fb]/"]):not([class*="bg-blue-600/"]):not([class*="bg-sky-500/"]) * {
+  color: #ffffff !important;
+}
+
+/* Lencana bulat biru kecil (seperti tanda semak aktif & badge "Aktif") sentiasa latar biru + ikon/teks putih */
+.derap-settings-modal span:is(
+    [class*="bg-[#00a6fb]"],
+    [class*="bg-blue-600"],
+    [class*="bg-sky-500"]
+  ):not([class*="bg-[#00a6fb]/"]) {
+  background-color: #00a6fb !important;
+  color: #ffffff !important;
+}
+
+/* Tombol suis togol bulat di dalam suis biru kekal putih tulen */
+.derap-settings-modal button[role="switch"] span {
+  background-color: #ffffff !important;
+}
+
+.derap-settings-modal button[role="switch"][aria-checked="false"] {
+  background-color: #e5e7eb !important;
+  border: 1px solid rgba(0, 0, 0, 0.2) !important;
+}
+
+.derap-settings-modal button[role="switch"][aria-checked="true"] {
+  background-color: #00a6fb !important;
+}
+
+/* Lencana nombor jalan / lebuh raya semasa navigasi aktif */
+.derap-road-number-badge {
+  color: #ffffff;
+  -webkit-text-stroke: 1px #000000;
+  paint-order: stroke fill;
+}

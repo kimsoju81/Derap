@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna Derap beserta tetapan kenderaan, ikon kenderaan, paparan, dan navigasi.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "ID unik pengguna Firebase Auth",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama paparan pengguna",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat emel pengguna",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "vehicleType": {
+          "type": "string",
+          "description": "Jenis kenderaan pilihan pengguna",
+          "enum": ["sedan", "bus", "motorcycle", "walk", "bicycle", "suv", "truck", "ev"],
+          "maxLength": 20
+        },
+        "vehicleIcon": {
+          "type": "string",
+          "description": "Pilihan ikon kenderaan di atas peta",
+          "enum": ["default", "car", "mpv", "car3d", "motorcycle", "lorry", "bus", "walk", "bicycle"],
+          "maxLength": 20
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "description": "Nombor pendaftaran kenderaan",
+          "maxLength": 20
+        },
+        "mapType": {
+          "type": "string",
+          "description": "Jenis lapisan peta pilihan",
+          "enum": ["ofm-3d", "ofm-fiord", "ofm-bright", "grab", "standard", "satellite", "topo", "positron", "traffic"],
+          "maxLength": 20
+        },
+        "monthlyDistanceMeters": {
+          "type": "number",
+          "description": "Statistik jarak perjalanan bulanan dalam meter"
+        },
+        "yearlyDistanceMeters": {
+          "type": "number",
+          "description": "Statistik jarak perjalanan tahunan dalam meter"
+        },
+        "dailyUsageMinutes": {
+          "type": "number",
+          "description": "Jumlah minit penggunaan harian"
+        },
+        "monthlyUsageMinutes": {
+          "type": "number",
+          "description": "Jumlah minit penggunaan bulanan"
+        },
+        "overallUsageMinutes": {
+          "type": "number",
+          "description": "Jumlah minit penggunaan keseluruhan"
+        },
+        "dailyIncidentReports": {
+          "type": "number",
+          "description": "Jumlah laporan insiden harian"
+        },
+        "monthlyIncidentReports": {
+          "type": "number",
+          "description": "Jumlah laporan insiden bulanan"
+        },
+        "overallIncidentReports": {
+          "type": "number",
+          "description": "Jumlah laporan insiden keseluruhan"
+        },
+        "rewardPoints": {
+          "type": "number",
+          "description": "Jumlah mata ganjaran terkumpul keseluruhan"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Masa kemas kini terakhir"
+        }
+      },
+      "required": ["uid", "displayName", "email", "vehicleType", "mapType", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Dokumen profil, tetapan peribadi, dan statistik perjalanan serta mata ganjaran pengguna Derap."
+    }
+  }
+}

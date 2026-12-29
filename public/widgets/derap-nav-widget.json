@@ -1,0 +1,78 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "ColumnSet",
+      "columns": [
+        {
+          "type": "Column",
+          "width": "auto",
+          "items": [
+            {
+              "type": "Image",
+              "url": "${iconUrl}",
+              "size": "Small",
+              "style": "RoundedCorners",
+              "altText": "Logo Derap"
+            }
+          ]
+        },
+        {
+          "type": "Column",
+          "width": "stretch",
+          "verticalContentAlignment": "Center",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "${title}",
+              "weight": "Bolder",
+              "size": "Medium",
+              "wrap": true
+            },
+            {
+              "type": "TextBlock",
+              "text": "${subtitle}",
+              "isSubtle": true,
+              "spacing": "None",
+              "size": "Small",
+              "wrap": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "FactSet",
+      "spacing": "Medium",
+      "facts": [
+        {
+          "title": "Status:",
+          "value": "${statusText}"
+        },
+        {
+          "title": "Kemas Kini:",
+          "value": "${lastUpdated}"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "title": "Cari Laluan",
+      "url": "/?action=search"
+    },
+    {
+      "type": "Action.OpenUrl",
+      "title": "Nota Baharu",
+      "url": "/?action=new-note"
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Segar Semula",
+      "verb": "refresh"
+    }
+  ]
+}

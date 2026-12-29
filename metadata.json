@@ -1,0 +1,10 @@
+{
+  "name": "Derap 3.0",
+  "description": "Aplikasi navigasi jalan raya pintar Malaysia",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
