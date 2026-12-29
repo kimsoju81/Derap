@@ -1,4 +1,4 @@
-Name: Bina Derap TWA APK
+name: Bina Derap TWA APK
 
 on:
   workflow_dispatch:
@@ -67,24 +67,24 @@ jobs:
 
           keytool -genkeypair -noprompt \
             -keystore "$GITHUB_WORKSPACE/android.keystore" \
-            -alias derapkey \
+            -alias tauthadiskey \
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
             -storepass "$FINAL_STORE_PASS" \
             -keypass "$FINAL_KEY_PASS" \
-            -dname "CN=Derap, OU=Development, O=Derap, L=Melaka, ST=Melaka, C=MY"
+            -dname "CN=Taut Hadis, OU=Development, O=Taut Hadis, L=Melaka, ST=Melaka, C=MY"
 
       - name: Bina Projek Android & APK
         run: |
           set -e
-          mkdir -p "$GITHUB_WORKSPACE/twa-project/app/src/main/java/org/derap/app" \
+          mkdir -p "$GITHUB_WORKSPACE/twa-project/app/src/main/java/org/tauthadis/app" \
                    "$GITHUB_WORKSPACE/twa-project/app/src/main/res/values" \
                    "$GITHUB_WORKSPACE/twa-project/app/src/main/res/drawable"
           cd "$GITHUB_WORKSPACE/twa-project"
           export ANDROID_HOME="$HOME/android-sdk"
           printf "sdk.dir=%s\n" "$ANDROID_HOME" > local.properties
-          printf "rootProject.name = 'DerapTWA'\ninclude ':app'\n" > settings.gradle
+          printf "rootProject.name = 'TautHadisTWA'\ninclude ':app'\n" > settings.gradle
 
           cat << 'EOF' > build.gradle
           buildscript {
@@ -111,11 +111,11 @@ jobs:
           }
 
           android {
-              namespace 'org.derap.app'
+              namespace 'org.tauthadis.app'
               compileSdk 34
 
               defaultConfig {
-                  applicationId "org.derap.app"
+                  applicationId "org.tauthadis.app"
                   minSdk 21
                   targetSdk 34
                   versionCode 1
@@ -126,7 +126,7 @@ jobs:
                   release {
                       storeFile file("${System.getenv('GITHUB_WORKSPACE')}/android.keystore")
                       storePassword System.getenv('FINAL_STORE_PASS')
-                      keyAlias "derapkey"
+                      keyAlias "tauthadiskey"
                       keyPassword System.getenv('FINAL_KEY_PASS')
                   }
               }
@@ -216,7 +216,7 @@ jobs:
                 return Buffer.concat([len, typeBuf, data, crcBuf]);
               }
 
-              function makeDerapPng(size) {
+              function makeTautHadisPng(size) {
                 const raw = Buffer.alloc(size * (1 + size * 4));
                 for (let y = 0; y < size; y++) {
                   const rowStart = y * (1 + size * 4);
@@ -256,7 +256,7 @@ jobs:
               for (const [folder, sz] of Object.entries(sizes)) {
                 const dir = path.join("app/src/main/res", folder);
                 fs.mkdirSync(dir, { recursive: true });
-                const png = makeDerapPng(sz);
+                const png = makeTautHadisPng(sz);
                 fs.writeFileSync(path.join(dir, "ic_launcher.png"), png);
                 fs.writeFileSync(path.join(dir, "ic_launcher_round.png"), png);
               }
@@ -300,8 +300,8 @@ jobs:
           </manifest>
           EOF
 
-          cat << 'EOF' > app/src/main/java/org/derap/app/MainActivity.java
-          package org.derap.app;
+          cat << 'EOF' > app/src/main/java/org/tauthadis/app/MainActivity.java
+          package org.tauthadis.app;
 
           import android.app.Activity;
           import android.graphics.Color;
