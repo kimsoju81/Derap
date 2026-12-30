@@ -78,6 +78,13 @@ import {
   publishAndroidAutoTelemetry,
   registerAndroidAutoClientBridge,
 } from './services/androidAutoBridge';
+import {
+  clearDerapLiveShadeNotification,
+  hasAndroidNotifierBridge,
+  keepAndroidScreenAwake,
+  showDerapShadeNotification,
+  updateDerapLiveShadeNotification,
+} from './services/androidNotifier';
 import { DEFAULT_MALAYSIA_CENTER, MapPoiPin, MapView } from './components/MapView';
 import { DerapHomeMenu } from './components/DerapHomeMenu';
 import { RouteSummary } from './components/RouteSummary';
@@ -554,7 +561,7 @@ export default function App() {
   const [liveSnappedRoad, setLiveSnappedRoad] =
     useState<SnappedRoadLocation | null>(null);
   const [isRecalculatingRoute, setIsRecalculatingRoute] = useState(false);
-  const [isAlwaysOnActive, setIsAlwaysOnActive] = useState(false);
+  const [isAlwaysOnActive, setIsAlwaysOnActive] = useState(true);
   const [hasArrived, setHasArrived] = useState(false);
   const [arrivalCountdown, setArrivalCountdown] = useState<number | null>(null);
   const [showArrivalStopPopup, setShowArrivalStopPopup] = useState(false);
@@ -960,6 +967,18 @@ export default function App() {
       .then((warnings) => {
         if (!cancelled) {
           setRouteWeatherWarnings(warnings);
+          if (warnings.length > 0) {
+            const firstWarn = warnings[0];
+            showDerapShadeNotification(
+              'Amaran Cuaca Laluan Derap',
+              `${firstWarn.title} di ${firstWarn.roadName || route.summaryName || 'hadapan'} (${firstWarn.tempC}°C). Berhati-hati memandu.`,
+              {
+                tag: 'derap-weather-warning',
+                dedupeKey: `weather-${firstWarn.type}-${firstWarn.roadName}`,
+                cooldownMs: 300000,
+              }
+            );
+          }
         }
       })
       .catch(() => {});
@@ -1008,23 +1027,28 @@ export default function App() {
     }
   }, [activeLayer]);
 
-  // Always On Display (Screen Wake Lock API):
-  // Jangan padamkan skrin apabila navigasi telah bermula
+  // Always On Display (Screen Wake Lock API + Android FLAG_KEEP_SCREEN_ON):
+  // Kekalkan skrin sentiasa hidup sepanjang aplikasi Derap dibuka dan kelihatan
   useEffect(() => {
-    if (!navigating) {
-      setIsAlwaysOnActive(false);
-      if (wakeLockSentinelRef.current) {
-        wakeLockSentinelRef.current.release().catch(() => {});
-        wakeLockSentinelRef.current = null;
-      }
-      return;
-    }
-
     let cancelled = false;
+    let requesting = false;
+
+    keepAndroidScreenAwake(true);
 
     async function requestScreenWakeLock() {
-      if (cancelled || !navigating) return;
+      if (cancelled || requesting) return;
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
+
       setIsAlwaysOnActive(true);
+      keepAndroidScreenAwake(true);
+
+      if (wakeLockSentinelRef.current && !wakeLockSentinelRef.current.released) {
+        return;
+      }
+
+      requesting = true;
       try {
         if ('wakeLock' in navigator && (navigator as any).wakeLock?.request) {
           const sentinel = await (navigator as any).wakeLock.request('screen');
@@ -1033,42 +1057,66 @@ export default function App() {
             return;
           }
           wakeLockSentinelRef.current = sentinel;
+          sentinel.addEventListener?.('release', () => {
+            if (!cancelled && document.visibilityState === 'visible') {
+              window.setTimeout(() => {
+                void requestScreenWakeLock();
+              }, 300);
+            }
+          });
         }
       } catch {
-        // Kekalkan status Always On Display aktif walaupun pelayar mengehadkan WakeLock dalam iframe
+        // Pelayar sesetengah peranti memerlukan interaksi sentuhan pertama atau menyekat WakeLock dalam iframe;
+        // cuba semula secara automatik apabila pengguna menyentuh skrin atau kembali ke tab.
+      } finally {
+        requesting = false;
       }
     }
 
-    requestScreenWakeLock();
+    void requestScreenWakeLock();
 
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && navigating) {
-        requestScreenWakeLock();
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void requestScreenWakeLock();
       }
     };
 
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    const handleUserInteraction = () => {
+      if (!wakeLockSentinelRef.current || wakeLockSentinelRef.current.released) {
+        void requestScreenWakeLock();
+      }
+    };
 
-    // Semakan berkala setiap 15 saat supaya skrin kekal hidup sepanjang pemanduan
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('pointerdown', handleUserInteraction, { passive: true });
+    window.addEventListener('touchstart', handleUserInteraction, { passive: true });
+    window.addEventListener('click', handleUserInteraction, { passive: true });
+
+    // Semakan berkala setiap 20 saat supaya skrin kekal hidup sepanjang aplikasi dibuka
     const keepAliveInterval = window.setInterval(() => {
       if (
-        navigating &&
+        document.visibilityState === 'visible' &&
         (!wakeLockSentinelRef.current || wakeLockSentinelRef.current.released)
       ) {
-        requestScreenWakeLock();
+        void requestScreenWakeLock();
       }
-    }, 15000);
+    }, 20000);
 
     return () => {
       cancelled = true;
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('pointerdown', handleUserInteraction);
+      window.removeEventListener('touchstart', handleUserInteraction);
+      window.removeEventListener('click', handleUserInteraction);
       window.clearInterval(keepAliveInterval);
       if (wakeLockSentinelRef.current) {
         wakeLockSentinelRef.current.release().catch(() => {});
         wakeLockSentinelRef.current = null;
       }
     };
-  }, [navigating]);
+  }, []);
 
 
   // Daftar Service Worker untuk notifikasi sistem laci peranti, Background Sync, Periodic Sync & Web Push
@@ -1094,29 +1142,24 @@ export default function App() {
 
   // Tutup notifikasi laci navigasi sistem apabila navigasi ditamatkan
   const clearLiveDrawerNotification = useCallback(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.ready
-        .then((reg) => {
-          reg.getNotifications({ tag: 'derap-live-nav' }).then((notifications) => {
-            notifications.forEach((n) => n.close());
-          }).catch(() => {});
-        })
-        .catch(() => {});
-    }
+    clearDerapLiveShadeNotification();
   }, []);
 
-  // Kemas kini notifikasi drawer telefon pintar sebenar secara langsung (Web Notifications / Service Worker)
+  // Kemas kini notifikasi drawer telefon pintar sebenar secara langsung
+  // (Jambatan AndroidNotifier NotificationChannel + fallback Web Notifications / Service Worker)
   const updateLiveDrawerNotification = useCallback(() => {
     if (!navigating || !route) {
       clearLiveDrawerNotification();
       return;
     }
 
-    if (
-      typeof window === 'undefined' ||
-      !('Notification' in window) ||
-      Notification.permission !== 'granted'
-    ) {
+    const canUseAndroidBridge = hasAndroidNotifierBridge();
+    const canUseWebNotif =
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted';
+
+    if (!canUseAndroidBridge && !canUseWebNotif) {
       return;
     }
 
@@ -1143,43 +1186,7 @@ export default function App() {
     const title = `Derap • ETA ${arrivalTimeStr} (${remainingMins} min • ${remainingDistKm} km)`;
     const body = `${stepInstruction}${distText}`;
 
-    const notificationOptions = {
-      body,
-      tag: 'derap-live-nav',
-      renotify: false,
-      silent: true,
-      icon: '/assets/aistudio/IMG_20261031_152414_43923075.jpg',
-      badge: '/assets/aistudio/IMG_20261031_152414_43923075.jpg',
-      data: { url: '/' },
-    } as NotificationOptions & { renotify?: boolean; silent?: boolean };
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.ready
-        .then((reg) => {
-          reg.showNotification(title, notificationOptions).catch(() => {});
-        })
-        .catch(() => {
-          try {
-            const notif = new Notification(title, notificationOptions);
-            notif.onclick = () => {
-              window.focus();
-              notif.close();
-            };
-          } catch {
-            // Abaikan jika pelayar tidak menyokong
-          }
-        });
-    } else {
-      try {
-        const notif = new Notification(title, notificationOptions);
-        notif.onclick = () => {
-          window.focus();
-          notif.close();
-        };
-      } catch {
-        // Abaikan jika pelayar tidak menyokong
-      }
-    }
+    updateDerapLiveShadeNotification(title, body);
   }, [navigating, route, stepIndex, distanceToNextTurn, clearLiveDrawerNotification]);
 
   // Pantau dan kemas kini notifikasi sistem drawer telefon semasa navigasi sedang aktif
@@ -2228,6 +2235,16 @@ export default function App() {
               );
             }
           }
+
+          showDerapShadeNotification(
+            'Laluan Dikira Semula',
+            `Laluan baharu ke ${effectiveDest.shortName || effectiveDest.name} melalui ${primaryNewRoute.summaryName || 'laluan semasa'}.`,
+            {
+              tag: 'derap-reroute',
+              dedupeKey: 'derap-reroute',
+              cooldownMs: 20000,
+            }
+          );
         }
       } catch {
         // Biarkan laluan sedia ada jika rangkaian sementara terganggu
@@ -2631,6 +2648,16 @@ export default function App() {
       setDistanceToNextTurn(0);
       setIsSimulating(false);
       setHasArrived(true);
+      const arrivedLabel = destination?.shortName || destination?.name || waypoint?.shortName || waypoint?.name || 'Destinasi anda';
+      showDerapShadeNotification(
+        'Anda Telah Tiba!',
+        `Tiba di ${arrivedLabel}. Terima kasih menggunakan Derap Navigasi.`,
+        {
+          tag: 'derap-arrival',
+          dedupeKey: `arrival-${arrivedLabel}`,
+          cooldownMs: 30000,
+        }
+      );
       const arriveStep = route.steps[lastIdx];
       if (arriveStep && voiceEnabled && lastSpokenStepRef.current !== lastIdx) {
         lastSpokenStepRef.current = lastIdx;
@@ -2793,6 +2820,15 @@ export default function App() {
             );
             if (suggestion && suggestion.route.coordinates.length >= 2) {
               setTrafficSuggestion(suggestion);
+              showDerapShadeNotification(
+                'Laluan Lebih Pantas Ditemui',
+                `Jimat ${suggestion.savedMinutes} minit melalui ${suggestion.route.summaryName || 'laluan alternatif'}.`,
+                {
+                  tag: 'derap-traffic-suggestion',
+                  dedupeKey: `traffic-${suggestion.route.summaryName}-${suggestion.savedMinutes}`,
+                  cooldownMs: 120000,
+                }
+              );
               return;
             }
           }
@@ -3206,17 +3242,44 @@ export default function App() {
     unlockNavigationVoice();
     spokenMilestonesRef.current.clear();
 
-    // Minta kebenaran notifikasi sistem telefon pintar sebenar apabila butang MULA NAVIGASI ditekan
-    if (typeof window !== 'undefined' && 'Notification' in window) {
+    // Minta kebenaran notifikasi sistem telefon pintar sebenar atau hantar terus melalui AndroidNotifier
+    const startDestLabel =
+      destination?.shortName ||
+      destination?.name ||
+      waypoint?.shortName ||
+      waypoint?.name ||
+      route.summaryName ||
+      'Destinasi Anda';
+    const startMins = Math.max(1, Math.ceil(route.duration / 60));
+    const startKm = (route.distance / 1000).toFixed(1);
+
+    if (hasAndroidNotifierBridge()) {
+      showDerapShadeNotification(
+        'Derap Navigasi Aktif',
+        `Menuju ${startDestLabel} • ${startMins} min (${startKm} km)`,
+        { tag: 'derap-nav-start' }
+      );
+      updateLiveDrawerNotification();
+    } else if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'default') {
         Notification.requestPermission()
           .then((perm) => {
             if (perm === 'granted') {
+              showDerapShadeNotification(
+                'Derap Navigasi Aktif',
+                `Menuju ${startDestLabel} • ${startMins} min (${startKm} km)`,
+                { tag: 'derap-nav-start' }
+              );
               updateLiveDrawerNotification();
             }
           })
           .catch(() => {});
       } else if (Notification.permission === 'granted') {
+        showDerapShadeNotification(
+          'Derap Navigasi Aktif',
+          `Menuju ${startDestLabel} • ${startMins} min (${startKm} km)`,
+          { tag: 'derap-nav-start' }
+        );
         updateLiveDrawerNotification();
       }
     }
