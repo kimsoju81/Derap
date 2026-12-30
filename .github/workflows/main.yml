@@ -330,6 +330,10 @@ jobs:
           import android.Manifest;
           import android.app.Activity;
           import android.app.DownloadManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
           import android.content.Intent;
           import android.content.pm.PackageManager;
           import android.graphics.Color;
@@ -363,6 +367,7 @@ jobs:
               private ValueCallback<Uri[]> filePathCallback;
               private static final int FILE_CHOOSER_RESULT_CODE = 1001;
               private static final int PERMISSION_REQUEST_CODE = 2001;
+              private static final String CHANNEL_ID = "derap_notifications";
               private static final String TARGET_URL = "https://derap-studio.ai.studio/";
 
               @Override
@@ -370,6 +375,7 @@ jobs:
                   super.onCreate(savedInstanceState);
 
                   requestRequiredPermissions();
+                  createNotificationChannel();
 
                   webView = new WebView(this);
                   webView.setBackgroundColor(Color.parseColor("#001F3F"));
@@ -395,7 +401,9 @@ jobs:
                       "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
                   );
 
+                  // Jambatan JavaScript untuk muat turun & notifikasi Android
                   webView.addJavascriptInterface(new BlobDownloaderInterface(), "AndroidDownloader");
+                  webView.addJavascriptInterface(new NotificationInterface(), "AndroidNotifier");
 
                   webView.setDownloadListener(new DownloadListener() {
                       @Override
@@ -434,13 +442,11 @@ jobs:
                   });
 
                   webView.setWebChromeClient(new WebChromeClient() {
-                      // Kebenaran GPS untuk WebView
                       @Override
                       public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                           callback.invoke(origin, true, false);
                       }
 
-                      // Kebenaran Kamera/Mikrofon/Lain-lain jika diminta oleh laman web
                       @Override
                       public void onPermissionRequest(final PermissionRequest request) {
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -448,7 +454,6 @@ jobs:
                           }
                       }
 
-                      // Akses Folder / Pilih Fail daripada peranti
                       @Override
                       public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
                           if (MainActivity.this.filePathCallback != null) {
@@ -474,7 +479,6 @@ jobs:
                       @Override
                       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                           String url = request.getUrl().toString();
-                          // Sokongan panggilan telefon (tel:), WhatsApp, emel, dan pautan luar
                           if (url.startsWith("tel:")) {
                               Intent intent = new Intent(Intent.ACTION_DIAL, Uri.parse(url));
                               startActivity(intent);
@@ -499,6 +503,21 @@ jobs:
 
                   setContentView(webView);
                   webView.loadUrl(TARGET_URL);
+              }
+
+              private void createNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel channel = new NotificationChannel(
+                          CHANNEL_ID,
+                          "Notifikasi Derap",
+                          NotificationManager.IMPORTANCE_HIGH
+                      );
+                      channel.setDescription("Notifikasi dan kemas kini daripada Derap");
+                      NotificationManager manager = getSystemService(NotificationManager.class);
+                      if (manager != null) {
+                          manager.createNotificationChannel(channel);
+                      }
+                  }
               }
 
               private void requestRequiredPermissions() {
@@ -567,6 +586,37 @@ jobs:
                       webView.goBack();
                   } else {
                       super.onBackPressed();
+                  }
+              }
+
+              private class NotificationInterface {
+                  @JavascriptInterface
+                  public void showNotification(String title, String message) {
+                      NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      if (manager == null) return;
+
+                      Intent intent = new Intent(MainActivity.this, MainActivity.class);
+                      intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          flags |= PendingIntent.FLAG_IMMUTABLE;
+                      }
+                      PendingIntent pendingIntent = PendingIntent.getActivity(MainActivity.this, 0, intent, flags);
+
+                      Notification.Builder builder;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          builder = new Notification.Builder(MainActivity.this, CHANNEL_ID);
+                      } else {
+                          builder = new Notification.Builder(MainActivity.this);
+                      }
+
+                      builder.setSmallIcon(R.mipmap.ic_launcher)
+                             .setContentTitle(title)
+                             .setContentText(message)
+                             .setAutoCancel(true)
+                             .setContentIntent(pendingIntent);
+
+                      manager.notify((int) System.currentTimeMillis(), builder.build());
                   }
               }
 
